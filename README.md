@@ -11,7 +11,9 @@ This project provides tools to extract and export your Cursor AI conversations f
 - 🔍 **Extract all Cursor chat data** from local storage
 - 📄 **Convert conversations to markdown format** with proper formatting
 - 📁 **Organize chats by session** with timestamps and metadata
-- 🚀 **Prepare data for Notion integration** (via other tools or manual import)
+- ⚡ **Automatically upload to Notion** with toggle lists for conversations
+- 🔄 **Smart duplicate detection** prevents re-uploading existing chats
+- 📊 **Progress tracking and reports** for batch operations
 
 ## Scripts
 
@@ -48,6 +50,38 @@ python export_cursor_transcripts_bubbleId.py
 - `cursor_current_chats/` directory containing:
   - Individual `.md` files for each chat session
   - `all_chats.md` - Combined file with all conversations
+
+### 3. `cursor_to_notion.py` ⭐ NEW!
+**Automatically transfer all Cursor chat transcripts to your Notion database!**
+
+**What it does:**
+- Reads all markdown chat files from `cursor_current_chats/` directory
+- Extracts title, session ID, created date, and conversation content
+- Creates Notion pages with toggle lists for User/Assistant conversations
+- Automatically skips chats that already exist in Notion (based on Session ID)
+- Provides detailed progress and summary reports
+
+**Features:**
+- 🔄 **Automatic duplicate detection** - won't create duplicate pages
+- 📋 **Toggle list format** - User questions as toggles, Assistant responses as content
+- 📊 **Progress tracking** - See exactly what's being processed
+- ⚡ **Batch processing** - Upload all chats at once
+- 🛡️ **Error handling** - Gracefully handles issues with individual files
+
+**Usage:**
+```bash
+# Set up your Notion credentials
+export NOTION_API_KEY='secret_your_integration_token'
+export NOTION_DATABASE_ID='your_database_id'
+
+# Run the script
+python cursor_to_notion.py
+```
+
+**Requirements:**
+- Python 3.6+
+- `requests` library (`pip install requests`)
+- Notion integration token and database ID
 
 ## Prerequisites
 
@@ -122,14 +156,54 @@ _Created: 2025-10-14 15:30_
 **Assistant**: I can help you debug the DNS record deletion error...
 ```
 
-## Notion Integration
+## Notion Integration - Automated Upload
 
-While this tool prepares your Cursor chats for Notion, you have several options for the actual integration:
+### Setup Steps
 
-1. **Manual Import:** Copy-paste from the generated `.md` files
-2. **Notion API:** Use the exported data with Notion's API
-3. **Third-party tools:** Use tools like Zapier for automated workflows
-4. **Custom scripts:** Build upon this foundation for automated syncing
+1. **Create a Notion Integration**
+   - Go to [notion.com/my-integrations](https://www.notion.com/my-integrations)
+   - Click "New integration"
+   - Copy your integration token (starts with `secret_`)
+
+2. **Prepare Your Notion Database**
+   - Create or open a database in Notion
+   - Add these properties:
+     - **Name** (Title type)
+     - **Session ID** (Text type)
+     - **Created** (Text type)
+   - Click "..." → "Add connections" → Select your integration
+
+3. **Get Your Database ID**
+   - Open your database in Notion
+   - Copy the URL - it looks like: `https://www.notion.so/workspace/DATABASE_ID?v=...`
+   - The `DATABASE_ID` is the part between workspace and `?v=`
+
+4. **Configure Environment Variables**
+   ```bash
+   export NOTION_API_KEY='secret_your_integration_token'
+   export NOTION_DATABASE_ID='your_database_id'
+   ```
+
+5. **Run the Script**
+   ```bash
+   python cursor_to_notion.py
+   ```
+
+### What You'll Get
+
+Each chat becomes a Notion page with:
+- **Title** in the Name column
+- **Session ID** for tracking
+- **Created date** timestamp
+- **Toggle lists** for conversations:
+  - Toggle heading = User's question
+  - Toggle content = Assistant's response
+
+### Alternative Methods
+
+If you prefer not to use the automated script:
+- **Manual Import:** Copy-paste from the generated `.md` files
+- **Third-party tools:** Use tools like Zapier for custom workflows
 
 ## Troubleshooting
 
