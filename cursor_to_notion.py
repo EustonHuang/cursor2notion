@@ -208,7 +208,7 @@ class CursorChatParser:
             # Create toggle list item with user question as toggle text
             # and assistant response as toggle content
             # Notion has a 2000 character limit, so we need to truncate
-            user_preview = f"User: {user_text}"
+            user_preview = f"{user_text}"
             if len(user_preview) > 1990:
                 user_preview = user_preview[:1987] + "..."
             
@@ -230,30 +230,179 @@ class CursorChatParser:
             
             # Add assistant response as children of the toggle
             if assistant_text:
-                # Split long assistant text into paragraphs
-                paragraphs = self._split_into_paragraphs(assistant_text)
-                for para in paragraphs[:20]:  # Limit to 20 paragraphs
-                    # Truncate paragraph if too long
-                    para_text = para
+                # Parse markdown and convert to Notion blocks
+                notion_blocks = self._parse_markdown_to_blocks(assistant_text)
+                for block in notion_blocks[:50]:  # Limit to 50 blocks
+                    toggle_block["toggle"]["children"].append(block)
+            
+            blocks.append(toggle_block)
+        
+        return blocks
+    
+    def _parse_markdown_to_blocks(self, text):
+        """Parse markdown text and convert to Notion blocks."""
+        blocks = []
+        lines = text.split('\n')
+        i = 0
+        
+        while i < len(lines):
+            line = lines[i]
+            
+            # Check for code blocks
+            if line.strip().startswith('```'):
+                code_lines = []
+                language = line.strip()[3:].strip() or "plain text"
+                i += 1
+                
+                # Collect code block content
+                while i < len(lines) and not lines[i].strip().startswith('```'):
+                    code_lines.append(lines[i])
+                    i += 1
+                
+                # Create code block
+                code_content = '\n'.join(code_lines)
+                if len(code_content) > 1990:
+                    code_content = code_content[:1987] + "..."
+                
+                blocks.append({
+                    "object": "block",
+                    "type": "code",
+                    "code": {
+                        "rich_text": [{
+                            "type": "text",
+                            "text": {"content": code_content}
+                        }],
+                        "language": language if language in ["bash", "python", "javascript", "typescript", "java", "go", "rust", "sql"] else "plain text"
+                    }
+                })
+                i += 1
+                continue
+            
+            # Check for headings
+            if line.strip().startswith('# '):
+                heading_text = line.strip()[2:].strip()
+                if len(heading_text) > 1990:
+                    heading_text = heading_text[:1987] + "..."
+                blocks.append({
+                    "object": "block",
+                    "type": "heading_1",
+                    "heading_1": {
+                        "rich_text": [{
+                            "type": "text",
+                            "text": {"content": heading_text}
+                        }]
+                    }
+                })
+                i += 1
+                continue
+            
+            if line.strip().startswith('## '):
+                heading_text = line.strip()[3:].strip()
+                if len(heading_text) > 1990:
+                    heading_text = heading_text[:1987] + "..."
+                blocks.append({
+                    "object": "block",
+                    "type": "heading_2",
+                    "heading_2": {
+                        "rich_text": [{
+                            "type": "text",
+                            "text": {"content": heading_text}
+                        }]
+                    }
+                })
+                i += 1
+                continue
+            
+            if line.strip().startswith('### '):
+                heading_text = line.strip()[4:].strip()
+                if len(heading_text) > 1990:
+                    heading_text = heading_text[:1987] + "..."
+                blocks.append({
+                    "object": "block",
+                    "type": "heading_3",
+                    "heading_3": {
+                        "rich_text": [{
+                            "type": "text",
+                            "text": {"content": heading_text}
+                        }]
+                    }
+                })
+                i += 1
+                continue
+            
+            # Check for bullet points
+            if line.strip().startswith('- ') or line.strip().startswith('* '):
+                bullet_text = line.strip()[2:].strip()
+                if len(bullet_text) > 1990:
+                    bullet_text = bullet_text[:1987] + "..."
+                blocks.append({
+                    "object": "block",
+                    "type": "bulleted_list_item",
+                    "bulleted_list_item": {
+                        "rich_text": [{
+                            "type": "text",
+                            "text": {"content": bullet_text}
+                        }]
+                    }
+                })
+                i += 1
+                continue
+            
+            # Check for numbered lists (1. 2. 3. etc.)
+            if re.match(r'^\d+\.\s', line.strip()):
+                # Remove the number prefix
+                numbered_text = re.sub(r'^\d+\.\s+', '', line.strip())
+                if len(numbered_text) > 1990:
+                    numbered_text = numbered_text[:1987] + "..."
+                blocks.append({
+                    "object": "block",
+                    "type": "numbered_list_item",
+                    "numbered_list_item": {
+                        "rich_text": [{
+                            "type": "text",
+                            "text": {"content": numbered_text}
+                        }]
+                    }
+                })
+                i += 1
+                continue
+            
+            # Regular paragraph - collect multiple lines until empty line or special syntax
+            para_lines = []
+            while i < len(lines):
+                current_line = lines[i]
+                
+                # Stop at empty line, code block, heading, bullet point, or numbered list
+                if (not current_line.strip() or 
+                    current_line.strip().startswith('```') or
+                    current_line.strip().startswith('#') or
+                    current_line.strip().startswith('- ') or
+                    current_line.strip().startswith('* ') or
+                    re.match(r'^\d+\.\s', current_line.strip())):
+                    break
+                
+                para_lines.append(current_line)
+                i += 1
+            
+            # Create paragraph if we have content
+            if para_lines:
+                para_text = '\n'.join(para_lines).strip()
+                if para_text:
                     if len(para_text) > 1990:
                         para_text = para_text[:1987] + "..."
                     
-                    toggle_block["toggle"]["children"].append({
+                    blocks.append({
                         "object": "block",
                         "type": "paragraph",
                         "paragraph": {
-                            "rich_text": [
-                                {
-                                    "type": "text",
-                                    "text": {
-                                        "content": para_text
-                                    }
-                                }
-                            ]
+                            "rich_text": [{
+                                "type": "text",
+                                "text": {"content": para_text}
+                            }]
                         }
                     })
-            
-            blocks.append(toggle_block)
+            else:
+                i += 1
         
         return blocks
     

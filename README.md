@@ -12,6 +12,7 @@ This project provides tools to extract and export your Cursor AI conversations f
 - 📄 **Convert conversations to markdown format** with proper formatting
 - 📁 **Organize chats by session** with timestamps and metadata
 - ⚡ **Automatically upload to Notion** with toggle lists for conversations
+- 🎨 **Rich markdown formatting** - Headings, code blocks, bullet/numbered lists
 - 🔄 **Smart duplicate detection** prevents re-uploading existing chats
 - 📊 **Progress tracking and reports** for batch operations
 
@@ -64,9 +65,11 @@ python export_cursor_transcripts_bubbleId.py
 **Features:**
 - 🔄 **Automatic duplicate detection** - won't create duplicate pages
 - 📋 **Toggle list format** - User questions as toggles, Assistant responses as content
+- 🎨 **Full markdown formatting** - Converts headings, code blocks, lists to proper Notion blocks
 - 📊 **Progress tracking** - See exactly what's being processed
 - ⚡ **Batch processing** - Upload all chats at once
 - 🛡️ **Error handling** - Gracefully handles issues with individual files
+- 🚫 **Smart filtering** - Automatically skips session-*.md files
 
 **Usage:**
 ```bash
@@ -197,7 +200,48 @@ Each chat becomes a Notion page with:
 - **Created date** timestamp
 - **Toggle lists** for conversations:
   - Toggle heading = User's question
-  - Toggle content = Assistant's response
+  - Toggle content = Assistant's response with **full markdown formatting**
+
+### Markdown Formatting Support
+
+The script automatically converts markdown formatting to proper Notion blocks:
+
+| Markdown | Notion Result |
+|----------|---------------|
+| `# Heading` | Large Heading (H1) |
+| `## Heading` | Medium Heading (H2) |
+| `### Heading` | Small Heading (H3) |
+| ` ```code``` ` | Code block with syntax highlighting |
+| `- Item` or `* Item` | Bullet list (•) |
+| `1. Item` | Numbered list (1. 2. 3.) |
+| Regular text | Paragraph |
+
+**Supported code languages:** bash, python, javascript, typescript, java, go, rust, sql, and more.
+
+#### Example: Before and After
+
+**Your Markdown (in Cursor chat):**
+```markdown
+## Option 1: Skip sudo and use root directly
+
+Instead of `sudo su`, you can become root directly:
+
+```bash
+docker compose exec -it --user root airflow-worker bash
+```
+
+- Removed the Python dependency
+- Quoted all `aws configure set` values  
+- Exits with 0 on success
+```
+
+**Result in Notion:**
+- **Option 1: Skip sudo and use root directly** (displayed as Heading 2)
+- "Instead of `sudo su`, you can become root directly:" (paragraph)
+- `docker compose exec -it --user root airflow-worker bash` (code block with bash highlighting)
+- • Removed the Python dependency (bullet point)
+- • Quoted all `aws configure set` values (bullet point)
+- • Exits with 0 on success (bullet point)
 
 ### Alternative Methods
 
